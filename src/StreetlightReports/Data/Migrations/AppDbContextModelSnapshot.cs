@@ -239,6 +239,12 @@ namespace StreetlightReports.Data.Migrations
                     b.Property<DateTime>("LastUpdatedAtUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("REAL");
+
                     b.Property<string>("Reference")
                         .IsRequired()
                         .HasMaxLength(12)
@@ -262,7 +268,10 @@ namespace StreetlightReports.Data.Migrations
 
                     b.HasIndex("Status", "CreatedAtUtc");
 
-                    b.ToTable("FaultReports", (string)null);
+                    b.ToTable("FaultReports", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FaultReports_PinComplete", "(Latitude IS NULL AND Longitude IS NULL) OR (Latitude IS NOT NULL AND Longitude IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("StreetlightReports.Domain.StatusChange", b =>

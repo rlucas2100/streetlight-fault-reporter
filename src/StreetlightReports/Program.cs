@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using StreetlightReports.Api;
 using StreetlightReports.Data;
 using StreetlightReports.Infrastructure;
@@ -75,7 +76,19 @@ builder.Services
     {
         options.ModelBindingMessageProvider.SetValueIsInvalidAccessor(_ => "Select one of the options");
         options.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor((_, _) => "Select one of the options");
+
+        // Run cross-field rules (IValidatableObject) even when a single field is already wrong,
+        // so the error summary lists every problem at once instead of one round at a time.
+        options.ValidateComplexTypesIfChildValidationFails = true;
     });
+
+// Read and write numbers and dates the British way, whatever the server's own region settings.
+// (The map sends coordinates such as 51.443993, which must not be read as 51443993.)
+builder.Services.Configure<RequestLocalizationOptions>(options =>
+{
+    string[] cultures = ["en-GB"];
+    options.SetDefaultCulture(cultures[0]).AddSupportedCultures(cultures).AddSupportedUICultures(cultures);
+});
 
 // Harden the cookies ASP.NET Core sets for form tokens (CSRF) and TempData (flash messages).
 builder.Services.AddAntiforgery(options =>
@@ -110,6 +123,19 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<FaultReportService>();
 builder.Services.AddScoped<DemoDataSeeder>();
 
+// Calling another web service: a "typed client" (Laravel: a service class using the Http facade).
+// IHttpClientFactory creates the HttpClient and reuses connections. Never "new HttpClient()" per request.
+builder.Services.AddMemoryCache();
+builder.Services.AddOptions<GeocodingOptions>().BindConfiguration("Geocoding");
+builder.Services.AddHttpClient<IStreetFinder, NominatimStreetFinder>((services, client) =>
+{
+    var options = services.GetRequiredService<IOptions<GeocodingOptions>>().Value;
+    client.BaseAddress = new Uri(options.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(4);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
+    client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-GB");
+});
+
 var app = builder.Build();
 
 // =============================================================================
@@ -132,6 +158,7 @@ if (!app.Environment.IsDevelopment())
 app.UseFriendlyStatusCodePages();
 app.UseHttpsRedirection();
 app.UseSecurityHeaders();
+app.UseRequestLocalization();
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();

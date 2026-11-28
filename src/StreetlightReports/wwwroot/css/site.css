@@ -95,6 +95,9 @@ body {
 main { flex: 1 0 auto; }
 main:focus { outline: none; }
 
+/* Make sure the hidden attribute always wins, even over a class that sets display. */
+[hidden] { display: none !important; }
+
 svg { max-width: 100%; }
 
 p { margin: 0 0 1.25rem; }
@@ -1160,7 +1163,206 @@ code {
 }
 .endpoint__method--post { color: var(--link); }
 
-/* ---------- 17. User preferences, high contrast and print ------------------- */
+/* ---------- 17. Maps (iteration 2) ------------------------------------------- */
+.page-heading--split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+}
+.page-heading--split .button { margin: .4rem 0 1.5rem; }
+
+.map-picker__frame,
+.staff-map,
+.mini-map { position: relative; }
+
+.map-picker__map,
+.staff-map__map,
+.mini-map__map {
+  height: 22rem;
+  background: #dfe6ee;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius);
+  font-family: var(--font);
+}
+.staff-map__map { height: min(70vh, 40rem); }
+.mini-map { margin-top: .75rem; max-width: 34rem; }
+.mini-map__map { height: 14rem; }
+
+/* The map itself can take keyboard focus, so give it the same strong focus ring as a field. */
+.leaflet-container:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* A crosshair marks the middle of the map, where Enter or the button puts the pin. */
+.map-picker__crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 450;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  pointer-events: none;
+  opacity: .4;
+  transition: opacity .15s ease;
+}
+.map-picker__crosshair::before,
+.map-picker__crosshair::after {
+  content: "";
+  position: absolute;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px #fff;
+}
+.map-picker__crosshair::before { top: 14px; left: 0; width: 30px; height: 2px; }
+.map-picker__crosshair::after { top: 0; left: 14px; width: 2px; height: 30px; }
+.map-picker__frame:focus-within .map-picker__crosshair { opacity: 1; }
+
+.map-picker__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1.25rem;
+  margin-top: .75rem;
+}
+.map-picker__actions .button { margin: 0; }
+
+.link-button {
+  min-height: 2.75rem;
+  padding: 0;
+  color: var(--link);
+  background: none;
+  border: 0;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+  cursor: pointer;
+}
+.link-button:hover {
+  color: var(--link-hover);
+  text-decoration-thickness: 3px;
+}
+.link-button:focus-visible {
+  outline: 3px solid transparent;
+  color: var(--focus-ink);
+  background: var(--focus);
+  box-shadow: 0 -2px var(--focus), 0 4px var(--focus-ink);
+  text-decoration: none;
+}
+
+.map-status {
+  min-height: 1.55em;
+  margin: .75rem 0 0;
+  font-weight: 700;
+}
+
+.map-suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--tint);
+  border-left: 6px solid var(--night);
+}
+.map-suggestion__text { flex: 1 1 16rem; margin: 0; }
+.map-suggestion .button { margin: 0; }
+.map-suggestion__credit {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: .875rem;
+}
+
+.map-nearby {
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--sodium-wash);
+  border-left: 6px solid var(--sodium);
+}
+.map-nearby .list { margin-bottom: .5rem; }
+.map-nearby__advice { margin: 0; font-weight: 700; }
+
+.map-fallback {
+  padding: 1rem 1.25rem;
+  background: var(--tint);
+  border-radius: var(--radius);
+}
+
+/* Pins: one pixel art sprite. CSS picks a colour and a symbol for each status, so pins differ
+   in shape as well as colour: a dot (new), ! (received), ... (in progress) and a tick (resolved). */
+.map-pin {
+  background: none;
+  border: 0;
+}
+.map-pin svg {
+  display: block;
+  filter: drop-shadow(0 2px 0 rgb(11 12 16 / 35%));
+}
+.map-pin .layer-dot,
+.map-pin .layer-alert,
+.map-pin .layer-progress,
+.map-pin .layer-tick { display: none; }
+.map-pin--new .layer-dot,
+.map-pin--received .layer-alert,
+.map-pin--in-progress .layer-progress,
+.map-pin--resolved .layer-tick { display: inline; }
+.map-pin--received .px-pin-fill { fill: #d92d20; }
+.map-pin--in-progress .px-pin-fill { fill: #b54708; }
+.map-pin--resolved .px-pin-fill { fill: #067647; }
+.leaflet-marker-icon.map-pin:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.map-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+.map-legend .map-pin { display: inline-block; }
+
+.leaflet-popup-content {
+  margin: .75rem 1rem;
+  font: 1rem/1.4 var(--font);
+}
+.leaflet-popup-content a,
+.leaflet-control-attribution a { color: var(--link); }
+.map-popup p { margin: .2rem 0 0; }
+.map-popup__reference,
+.map-popup__street { font-weight: 700; }
+.map-popup__meta { color: var(--ink-2); }
+
+.pinless-list {
+  margin: 0 0 2rem;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.pinless-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  padding: .75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.pinless-list__place { flex: 1 1 18rem; }
+
+.summary-list__line { margin: 0; }
+
+/* ---------- 18. User preferences, high contrast and print ------------------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;

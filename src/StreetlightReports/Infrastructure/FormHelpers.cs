@@ -24,4 +24,8 @@ public static class FormHelpers
         var present = ids.Where(id => !string.IsNullOrEmpty(id)).ToArray();
         return present.Length == 0 ? null : string.Join(' ', present);
     }
+
+    /// <summary>A coordinate written with a dot as the decimal separator, whatever the culture.</summary>
+    public static string? Coordinate(double? value) =>
+        value?.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture);
 }

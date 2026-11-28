@@ -29,6 +29,10 @@ public static class ReportStatusExtensions
         _ => null,
     };
 
+    /// <summary>The name used in the JSON API, for example "inProgress".</summary>
+    public static string ApiName(this ReportStatus status) =>
+        System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(status.ToString());
+
     /// <summary>A CSS-friendly name, for example "in-progress".</summary>
     public static string CssName(this ReportStatus status) => status switch
     {

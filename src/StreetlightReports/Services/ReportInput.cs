@@ -12,7 +12,7 @@ namespace StreetlightReports.Services;
 /// The attributes are the validation rules (Laravel: the rules() of a Form Request).
 /// Messages follow the GOV.UK Design System: tell people what to do, not what they did wrong.
 /// </remarks>
-public sealed class ReportInput
+public sealed class ReportInput : IValidatableObject
 {
     [Required(ErrorMessage = "Enter the name of the street")]
     [StringLength(100, ErrorMessage = "Street name must be 100 characters or fewer")]
@@ -39,4 +39,34 @@ public sealed class ReportInput
 
     [StringLength(500, ErrorMessage = "Description must be 500 characters or fewer")]
     public string? Description { get; set; }
+
+    /// <summary>
+    /// Where the resident put the pin on the map, if they used it. The map's JavaScript fills
+    /// these in; without JavaScript they stay empty and the text fields are enough.
+    /// </summary>
+    [Range(-90, 90, ErrorMessage = "Put the pin on the map again, or remove it")]
+    public double? Latitude { get; set; }
+
+    [Range(-180, 180, ErrorMessage = "Put the pin on the map again, or remove it")]
+    public double? Longitude { get; set; }
+
+    /// <summary>
+    /// Rules that involve more than one field (Laravel: the withValidator() hook of a Form Request).
+    /// </summary>
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (Latitude.HasValue != Longitude.HasValue)
+        {
+            yield return new ValidationResult("Put the pin on the map again, or remove it", [nameof(Latitude)]);
+        }
+        else if (Latitude is { } latitude && Longitude is { } longitude && !ServiceArea.Contains(latitude, longitude))
+        {
+            yield return new ValidationResult(
+                "Put the pin somewhere in Wandsworth or Richmond. This service only covers those two boroughs",
+                [nameof(Latitude)]);
+        }
+    }
+
+    /// <summary>The pin as one value, or null when the map was not used.</summary>
+    public MapPin? Pin => Latitude is { } latitude && Longitude is { } longitude ? new MapPin(latitude, longitude) : null;
 }

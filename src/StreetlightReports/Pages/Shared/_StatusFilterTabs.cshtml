@@ -1,0 +1,22 @@
+@model StatusFilterTabs
+@* Status filter links, shared by the queue and the map. They are plain links, so they work without JavaScript. *@
+<nav class="filter-tabs" aria-label="Filter reports by status">
+    <ul class="filter-tabs__list">
+        <li>
+            <a class="filter-tabs__tab" asp-page="@Model.Page" asp-route-q="@Model.Search"
+               aria-current="@(Model.Current is null ? "page" : null)">
+                All <span class="filter-tabs__count">@Model.Total</span>
+            </a>
+        </li>
+        @foreach (var status in Enum.GetValues<ReportStatus>())
+        {
+            <li>
+                <a class="filter-tabs__tab" asp-page="@Model.Page" asp-route-status="@status" asp-route-q="@Model.Search"
+                   aria-current="@(Model.Current == status ? "page" : null)">
+                    <span class="status-dot status-dot--@status.CssName()" aria-hidden="true"></span>
+                    @status.DisplayName() <span class="filter-tabs__count">@Model.Counts.GetValueOrDefault(status)</span>
+                </a>
+            </li>
+        }
+    </ul>
+</nav>

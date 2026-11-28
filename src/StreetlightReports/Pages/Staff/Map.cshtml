@@ -1,0 +1,60 @@
+@page "/staff/map"
+@model StreetlightReports.Pages.Staff.MapModel
+@{
+    ViewData["Title"] = "Report map";
+    var tabs = new StatusFilterTabs("/Staff/Map", Model.Status, Model.Counts);
+}
+
+@section Head {
+    <partial name="_MapAssets" />
+}
+
+<div class="page-heading page-heading--split">
+    <div>
+        <h1 class="heading-l">Report map</h1>
+        <p class="lead">Every report with a pin, coloured like a traffic light. Select a pin to see the report.</p>
+    </div>
+    <a class="button button--secondary" asp-page="/Staff/Index" asp-route-status="@Model.Status">View as a list</a>
+</div>
+
+<partial name="_StatusFilterTabs" model="tabs" />
+
+<p class="map-fallback" data-map-fallback>The map needs JavaScript. All of these reports are also in the <a asp-page="/Staff/Index" asp-route-status="@Model.Status">report queue</a>.</p>
+
+<div class="staff-map" data-staff-map data-status="@Model.Status?.ApiName()" hidden>
+    <div class="staff-map__map" id="staff-map" data-map-canvas role="region" aria-label="Map of reported faults" aria-describedby="staff-map-help"></div>
+    <p class="hint small" id="staff-map-help">
+        Keyboard: press Tab to move between pins and Enter to open one. Arrow keys move the map, and + and - zoom.
+    </p>
+    <p class="map-status" role="status" data-map-status></p>
+</div>
+
+<ul class="map-legend" aria-label="What the pins mean">
+    @foreach (var status in Enum.GetValues<ReportStatus>())
+    {
+        <li class="map-legend__item">
+            <span class="map-pin map-pin--@status.CssName()" aria-hidden="true"><pixel-sprite name="pin" scale="2" /></span>
+            @status.DisplayName()
+        </li>
+    }
+</ul>
+
+<h2 class="heading-m">Reports without a pin</h2>
+@if (Model.WithoutPin.Count == 0)
+{
+    <p>Every report here has a pin on the map.</p>
+}
+else
+{
+    <p>@Model.WithoutPin.Count @(Model.WithoutPin.Count == 1 ? "report was" : "reports were") sent without using the map. Use the street and landmark to find the light.</p>
+    <ul class="pinless-list">
+        @foreach (var row in Model.WithoutPin)
+        {
+            <li class="pinless-list__item">
+                <a class="table__reference" asp-page="/Staff/Report" asp-route-reference="@row.Reference">@row.Reference</a>
+                <span class="pinless-list__place"><strong>@row.StreetName</strong>, @row.Landmark</span>
+                <partial name="_StatusTag" model="row.Status" />
+            </li>
+        }
+    </ul>
+}

@@ -24,7 +24,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 
         builder.Entity<FaultReport>(report =>
         {
-            report.ToTable("FaultReports");
+            // A CHECK constraint makes the database itself refuse half a pin, even if a bug in
+            // the app tried to save one. The SQL is written to work in SQLite and SQL Server.
+            report.ToTable("FaultReports", table => table.HasCheckConstraint(
+                "CK_FaultReports_PinComplete",
+                "(Latitude IS NULL AND Longitude IS NULL) OR (Latitude IS NOT NULL AND Longitude IS NOT NULL)"));
 
             report.Property(r => r.Reference).HasMaxLength(12);
             report.HasIndex(r => r.Reference).IsUnique();

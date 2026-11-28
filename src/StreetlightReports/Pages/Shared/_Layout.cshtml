@@ -18,6 +18,8 @@
     <meta name="theme-color" content="#0b1d3a" />
     <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="~/fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    @* Page-specific extras, such as the map library. Before site.css, so our styles win. *@
+    @await RenderSectionAsync("Head", required: false)
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <script type="module" src="~/js/site.js" asp-append-version="true"></script>
 </head>
@@ -34,6 +36,7 @@
             {
                 <nav class="site-header__nav" aria-label="Staff">
                     <a asp-page="/Staff/Index" class="site-header__link">Report queue</a>
+                    <a asp-page="/Staff/Map" class="site-header__link">Map</a>
                     <form method="post" asp-page="/Staff/SignOut" class="site-header__form">
                         <button type="submit" class="site-header__link site-header__button">Sign out</button>
                     </form>

@@ -4,6 +4,13 @@
     ViewData["Title"] = Model.Report is null ? "We could not find your report" : "Report sent";
 }
 
+@section Head {
+    @if (Model.Report?.Pin is not null)
+    {
+        <partial name="_MapAssets" />
+    }
+}
+
 @if (Model.Report is not { } report)
 {
     <h1 class="heading-l">We could not find your report</h1>
@@ -36,6 +43,21 @@ else
                 <div class="summary-list__row">
                     <dt class="summary-list__key">Lamp post number</dt>
                     <dd class="summary-list__value">@(report.LampPostNumber ?? "Not given")</dd>
+                </div>
+                <div class="summary-list__row">
+                    <dt class="summary-list__key">Map pin</dt>
+                    <dd class="summary-list__value">
+                        @if (report.Pin is { } pin)
+                        {
+                            var miniMap = new MiniMap(pin, "new", $"Map showing the pin you placed near {report.StreetName}");
+                            <p class="summary-list__line">Added. <a href="@pin.OpenStreetMapUrl()">Open in OpenStreetMap</a></p>
+                            <partial name="_MiniMap" model="miniMap" />
+                        }
+                        else
+                        {
+                            <text>Not added</text>
+                        }
+                    </dd>
                 </div>
                 <div class="summary-list__row">
                     <dt class="summary-list__key">What is wrong</dt>

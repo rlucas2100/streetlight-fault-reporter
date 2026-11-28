@@ -8,6 +8,13 @@
     var expectedStatus = Model.Update.ExpectedStatus ?? report.Status;
 }
 
+@section Head {
+    @if (report.Pin is not null)
+    {
+        <partial name="_MapAssets" />
+    }
+}
+
 @section BackLink {
     <a asp-page="/Staff/Index" class="back-link">Back to the report queue</a>
 }
@@ -34,6 +41,21 @@
             <div class="summary-list__row">
                 <dt class="summary-list__key">Lamp post number</dt>
                 <dd class="summary-list__value">@(report.LampPostNumber ?? "Not given")</dd>
+            </div>
+            <div class="summary-list__row">
+                <dt class="summary-list__key">Map pin</dt>
+                <dd class="summary-list__value">
+                    @if (report.Pin is { } pin)
+                    {
+                        var miniMap = new MiniMap(pin, report.Status.CssName(), $"Map showing where the light is on {report.StreetName}");
+                        <p class="summary-list__line"><a href="@pin.OpenStreetMapUrl()">Open in OpenStreetMap</a></p>
+                        <partial name="_MiniMap" model="miniMap" />
+                    }
+                    else
+                    {
+                        <text>No pin. Use the street and landmark to find the light.</text>
+                    }
+                </dd>
             </div>
             <div class="summary-list__row">
                 <dt class="summary-list__key">Description</dt>
