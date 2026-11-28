@@ -23,6 +23,7 @@ names the files it is talking about.
 15. [Testing](#15-testing)
 16. [Interview talking points](#16-interview-talking-points)
 17. [Practice exercises](#17-practice-exercises)
+18. [Iteration 2: adding maps](#18-iteration-2-adding-maps)
 
 ---
 
@@ -844,10 +845,22 @@ section 7.
   simple indexed query.
 - The app targets .NET 10 LTS rather than the newer .NET 11.
 
+**"How did you make a map accessible?"**
+By not relying on it. The written location is always enough and the map only appears once
+JavaScript is running. A single tap places the pin, which meets WCAG 2.2's new Dragging
+Movements criterion. Keyboard users move the map under a crosshair and press Enter. What happens
+is read out through a live region, staff pins differ by symbol as well as colour, and every
+pinned report is also in the list view.
+
+**"Have you integrated with an external API?"**
+The Nominatim street finder (section 18): a typed `HttpClient` from `IHttpClientFactory`, a
+4-second timeout, a day-long cache, one shared rate limit to respect the provider's usage policy,
+graceful failure, and tests that use a stub handler instead of the network.
+
 **"How would you take it further?"**
-The roadmap in the README: maps centred on Wandsworth and Richmond, photo uploads with location
-metadata stripped, email updates with consent, an authenticated partner API, SQL Server on Azure,
-and CI with GitHub Actions.
+The roadmap in the README: photo uploads with location metadata stripped, email updates with
+consent, an authenticated partner API, real borough boundaries with SQL Server's geography type,
+SQL Server on Azure, and CI with GitHub Actions.
 
 ---
 
@@ -860,10 +873,243 @@ Try these yourself. Each one touches a different part of the stack.
    and a query that reuses `ReferenceGenerator.Normalise`.
 2. **Pagination.** Show 10 reports per page in the staff queue with `Skip()` and `Take()`, and look
    at the SQL it produces (`LIMIT` and `OFFSET`).
-3. **A new migration.** Add `double? Latitude` and `double? Longitude` to `FaultReport`, run
-   `dotnet ef migrations add AddLocation`, and read the generated SQL before applying it. This is
-   the first step of the maps iteration.
+3. **Let staff correct a pin.** Add a `MovePin(MapPin pin, string changedBy)` method to
+   `FaultReport`, a small form on the staff report page (reuse the picker from the report form),
+   and a test that a pin outside the service area is refused.
 4. **A reopen rule.** Allow Resolved to go back to In progress. Change `ReportStatus.Next()` (or add
    `CanReopen()`), then write the test first and watch it fail.
 5. **SQL Server.** Run SQL Server in Docker, switch the provider, and compare the generated
    migration with the SQLite one (look at `nvarchar(100)` and the index definitions).
+
+---
+
+## 18. Iteration 2: adding maps
+
+The second iteration lets residents drop a pin on a map of Wandsworth and Richmond, gives staff a
+map of every report, and adds a GeoJSON layer to the API. It touches every layer of the app, so
+it is a good tour of how a feature grows.
+
+| Layer | What changed |
+| --- | --- |
+| Domain | `MapPin` (a latitude and longitude that always travel together) and `ServiceArea` (the rectangle the service covers) |
+| Database | Two nullable columns and a `CHECK` constraint, added by a second migration |
+| Validation | A cross-field rule: both coordinates or neither, and inside the service area |
+| API | A `location` on each report, `/api/reports.geojson`, and an internal street lookup |
+| Integration | A typed `HttpClient` that asks OpenStreetMap's Nominatim service for street names |
+| Pages | The map picker on the form, mini maps, and a staff map page |
+| Front end | Leaflet (self-hosted), `maps.js`, and pixel art map pins |
+| Security | The Content Security Policy now allows map tiles, and `Permissions-Policy` allows location |
+
+### A second migration, and why SQLite rebuilt the table
+
+```bash
+dotnet ef migrations add AddReportLocation --project src/StreetlightReports --output-dir Data/Migrations
+```
+
+EF Core compared the classes with the last snapshot and found two new properties and a new
+constraint. The SQL it generated is worth reading line by line:
+
+```sql
+ALTER TABLE "FaultReports" ADD "Latitude" REAL NULL;
+ALTER TABLE "FaultReports" ADD "Longitude" REAL NULL;
+
+CREATE TABLE "ef_temp_FaultReports" (
+    ...all the columns...,
+    CONSTRAINT "CK_FaultReports_PinComplete" CHECK ((Latitude IS NULL AND Longitude IS NULL)
+                                                  OR (Latitude IS NOT NULL AND Longitude IS NOT NULL))
+);
+INSERT INTO "ef_temp_FaultReports" (...) SELECT ... FROM "FaultReports";
+
+PRAGMA foreign_keys = 0;
+DROP TABLE "FaultReports";
+ALTER TABLE "ef_temp_FaultReports" RENAME TO "FaultReports";
+PRAGMA foreign_keys = 1;
+
+CREATE UNIQUE INDEX "IX_FaultReports_Reference" ON "FaultReports" ("Reference");
+CREATE INDEX "IX_FaultReports_Status_CreatedAtUtc" ON "FaultReports" ("Status", "CreatedAtUtc");
+```
+
+SQLite can add a column, but it cannot add a constraint to an existing table. So EF Core builds a
+new table with the constraint, copies every row across, drops the old table and renames the new
+one. On SQL Server this would be a one-line `ALTER TABLE ... ADD CONSTRAINT`.
+
+Notice `PRAGMA foreign_keys = 0`. With foreign keys switched on, SQLite treats `DROP TABLE` as
+"delete every row first", and the `ON DELETE CASCADE` on `StatusChanges` would wipe the entire
+status history. EF Core switches foreign keys off around the swap to stop that. It is a good
+example of why you should always read a generated migration before running it on real data.
+
+**Why a `CHECK` constraint when the app already validates?** Defence in depth: if a future bug,
+script or person ever writes half a pin, the database refuses it. The rule is written in plain
+SQL that works on both SQLite and SQL Server.
+
+### Storing a pin
+
+```csharp
+public readonly record struct MapPin(double Latitude, double Longitude)
+{
+    public MapPin Rounded() => new(Math.Round(Latitude, 6), Math.Round(Longitude, 6));
+}
+```
+
+`FaultReport` stores two nullable `double` columns (`REAL` in SQLite) and exposes them together
+as `Pin`. That property has no setter, so EF Core does not try to map it. Six decimal places is
+about 10 cm, plenty for finding a lamp post.
+
+A spatial type (SQL Server's `geography`, or PostGIS) would let the database answer questions
+such as "which reports are within 50 metres of here?" and check real borough boundaries. For a
+rectangle and a few hundred points, two numbers are simpler. That is a trade-off worth naming in
+an interview.
+
+### Validation across fields: IValidatableObject
+
+Attributes check one field at a time. "Both coordinates or neither, and inside the area" involves
+two fields, so `ReportInput` implements `IValidatableObject`, which is like the `withValidator()`
+hook on a Laravel Form Request:
+
+```csharp
+public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+{
+    if (Latitude.HasValue != Longitude.HasValue)
+        yield return new ValidationResult("Put the pin on the map again, or remove it", [nameof(Latitude)]);
+    else if (Latitude is { } lat && Longitude is { } lng && !ServiceArea.Contains(lat, lng))
+        yield return new ValidationResult("Put the pin somewhere in Wandsworth or Richmond. ...", [nameof(Latitude)]);
+}
+```
+
+By default, ASP.NET Core only runs these cross-field rules when every single field is already
+valid, so a resident would fix one batch of errors and then get a new one.
+`options.ValidateComplexTypesIfChildValidationFails = true` in `Program.cs` makes all the
+problems appear together, as the GOV.UK pattern expects. The same rule also protects the JSON API,
+because .NET 10's `AddValidation()` runs `IValidatableObject` too (a test proves it).
+
+### Leaflet, served from our own site
+
+Leaflet is the most widely used open source map library. Instead of loading it from a CDN, the
+files are in `wwwroot/lib/leaflet`. That keeps `script-src 'self'` in the Content Security Policy,
+avoids depending on a third party at run time, and means visitors' browsers never contact the CDN.
+
+The download was checked against the checksum published in the npm registry (OWASP A03, software
+supply chain failures):
+
+```bash
+curl -s https://registry.npmjs.org/leaflet          # dist.integrity for 1.9.4: sha512-nxS1ynzJ...
+curl -sL -o leaflet.tgz https://registry.npmjs.org/leaflet/-/leaflet-1.9.4.tgz
+openssl dgst -sha512 -binary leaflet.tgz | openssl base64 -A   # must match exactly
+```
+
+Only pages with a map load it. They fill the layout's new `Head` section with
+`<partial name="_MapAssets" />`, the same idea as `@push('scripts')` in Blade.
+
+`asp-append-version` combined with `MapStaticAssets()` serves **fingerprinted** file names such as
+`/lib/leaflet/leaflet.abc123.js`, so browsers can cache files for ever and still pick up new
+versions, like Vite's versioned assets in Laravel. One test first looked for the plain file name
+and failed for exactly this reason.
+
+### Making a map accessible
+
+Maps are hard for many people to use, so this one is designed never to be required:
+
+- **Words first.** The street and landmark questions are always enough, and the map's heading says
+  "(optional)".
+- **Hidden until JavaScript runs.** The picker has the `hidden` attribute and `maps.js` removes it,
+  so nobody without JavaScript sees a broken map.
+- **No dragging needed.** One tap places the pin. WCAG 2.2 added Dragging Movements (2.5.7):
+  anything you can drag must also work with a single pointer.
+- **Keyboard.** The map can take focus. Arrow keys move it and + and - zoom. A crosshair marks the
+  middle, and Enter or the "Put the pin in the middle of the map" button drops the pin there.
+- **Screen readers.** A `role="status"` live region reads out what happened, for example: "Pin
+  placed at your location. The nearest street is Balham High Road. A fault near here has already
+  been reported."
+- **Not colour alone.** Staff pins have a symbol (!, ... or a tick) as well as a colour, and the
+  same reports are in the list view.
+- **Focus is never lost.** When "Remove the pin" hides itself, focus moves to the next sensible button.
+- **No scroll traps.** Scroll-wheel zoom is off, so scrolling the page never gets stuck inside a map.
+
+### Calling another web service: the Nominatim street finder
+
+When a pin lands, the form suggests the street name. The browser asks our server, and our server
+asks OpenStreetMap's Nominatim service ("reverse geocoding"). See
+[`Services/StreetFinder.cs`](../src/StreetlightReports/Services/StreetFinder.cs).
+
+| Laravel | ASP.NET Core here |
+| --- | --- |
+| `Http::withHeaders([...])->get(...)` | A typed `HttpClient`, configured once in `Program.cs` |
+| `config/services.php` | The options pattern: `GeocodingOptions` bound to the "Geocoding" section of appsettings.json |
+| `Cache::remember($key, $ttl, fn () => ...)` | `IMemoryCache`, with `TryGetValue` and `Set` |
+| `throttle` middleware | A rate limiter with one shared partition for everyone |
+| `Http::fake()` | A stub `HttpMessageHandler` in the tests |
+
+```csharp
+builder.Services.AddHttpClient<IStreetFinder, NominatimStreetFinder>((services, client) =>
+{
+    var options = services.GetRequiredService<IOptions<GeocodingOptions>>().Value;
+    client.BaseAddress = new Uri(options.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(4);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd(options.UserAgent);
+});
+```
+
+`IHttpClientFactory` manages the connections underneath. Writing `new HttpClient()` for every
+request can run out of sockets under load, which is a classic .NET mistake.
+
+Being a good citizen of a free service:
+
+- **Nominatim allows one request per second from the whole app.** The endpoint's rate limiter uses
+  a single partition for every visitor, with a short queue, rather than one partition per IP address.
+- **Answers are cached for a day**, keyed on coordinates rounded to about 10 metres, so nearby
+  pins share one lookup.
+- **The browser waits 700 ms** after the pin stops moving before asking, so dragging a pin does
+  not send a burst of requests.
+- **The app identifies itself** in the `User-Agent` header, as the usage policy asks. A real
+  deployment should add contact details there.
+- **It fails gracefully.** A timeout, a 500 or unreadable JSON just means no suggestion, and the
+  resident types the street name as before (OWASP A10, mishandling of exceptional conditions).
+- **It is not an open proxy.** The endpoint only looks up points inside the service area and only
+  ever calls one fixed host, which rules out server-side request forgery (SSRF is part of A01 in
+  the 2025 list).
+
+The code depends on the `IStreetFinder` interface, not on Nominatim. The integration tests
+register a `FakeStreetFinder`, so they never touch the internet. `StreetFinderTests` checks the
+real class against a stub handler: the exact URL it requests, how it reads the reply, the cache,
+and what happens when the service fails.
+
+### GeoJSON: the format maps speak
+
+`/api/reports.geojson` returns a GeoJSON `FeatureCollection` (RFC 7946) with the content type
+`application/geo+json`. Leaflet, QGIS and most open data portals can load it directly. The staff
+map in this app is built from that same public endpoint, so the front end uses our own API.
+
+The famous trap: **GeoJSON writes coordinates as `[longitude, latitude]`**, while Leaflet and most
+people say latitude first. Swap them and every pin lands in the wrong place, often in the sea.
+`GeoJsonPoint` and the `toLatLng()` helper in `maps.js` each do the swap in one place, and a test
+checks the order.
+
+### Keeping the front end safe
+
+- **No HTML strings from data.** Pop-ups and the "already reported" list are built with
+  `document.createElement` and `textContent`. A landmark containing `<script>` would be shown as
+  text, never run.
+- **The CSP changed by exactly one source.** `img-src 'self' https://tile.openstreetmap.org` allows
+  map tiles and nothing else. `script-src` is still `'self'`.
+- **`Permissions-Policy: geolocation=(self)`.** This site may ask for the visitor's location;
+  embedded third parties may not. The browser still asks the visitor first, and the position is
+  only saved if they send the report, as the pin.
+- **Settings without inline script.** The tile URL, attribution and service area reach JavaScript
+  through data attributes on a `<template id="map-kit">` element. That needs no inline `<script>`
+  and no `Html.Raw`.
+
+### Culture: why "51.443993" needed care
+
+Model binding reads form values using the current culture. On a server set to a culture that uses
+a comma as the decimal separator, "51.443993" would not be read as a decimal at all.
+`UseRequestLocalization()` with `en-GB` as the only culture fixes the behaviour everywhere, and
+coordinates are always written with `CultureInfo.InvariantCulture`.
+
+### A Razor gotcha met along the way
+
+```cshtml
+<partial name="_StatusFilterTabs" model="new StatusFilterTabs("/Staff/Map", ...)" />   @* does not compile *@
+```
+
+The attribute value is wrapped in double quotes, so the C# string inside ends it early. The fix is
+to build the model in a `@{ var tabs = ...; }` block first and pass `model="tabs"`.
