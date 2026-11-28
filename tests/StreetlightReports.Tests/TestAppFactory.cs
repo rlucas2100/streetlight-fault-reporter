@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,7 +38,11 @@ public class TestAppFactory : WebApplicationFactory<Program>
                 ["DemoStaff:Password"] = StaffPassword,
                 ["RateLimiting:Submissions:PermitLimit"] = SubmissionLimit.ToString(),
                 ["RateLimiting:SignIn:PermitLimit"] = "1000",
+                ["RateLimiting:StreetLookup:PermitsPerSecond"] = "1000",
             }));
+
+        // Never call the real Nominatim service from tests: swap in a fake street finder.
+        builder.ConfigureTestServices(services => services.AddSingleton<IStreetFinder, FakeStreetFinder>());
     }
 
     /// <summary>A client that behaves like a browser: HTTPS, keeps cookies, and lets us check redirects.</summary>
@@ -62,7 +67,8 @@ public class TestAppFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>Adds a report straight through the service, for tests that start from an existing report.</summary>
-    public async Task<string> CreateReportAsync(string street = "Test Street", FaultType faultType = FaultType.LightOut)
+    public async Task<string> CreateReportAsync(
+        string street = "Test Street", FaultType faultType = FaultType.LightOut, MapPin? pin = null)
     {
         using var scope = Services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<FaultReportService>();
@@ -72,6 +78,8 @@ public class TestAppFactory : WebApplicationFactory<Program>
             Landmark = "By the test landmark",
             FaultType = faultType,
             Description = "Created by a test.",
+            Latitude = pin?.Latitude,
+            Longitude = pin?.Longitude,
         }, CancellationToken.None);
         return report.Reference;
     }
@@ -96,6 +104,13 @@ public class TestAppFactory : WebApplicationFactory<Program>
             // A locked temp file is harmless; the OS cleans the temp folder.
         }
     }
+}
+
+/// <summary>Answers "Balham High Road" anywhere, except north of Kew where it finds nothing.</summary>
+public sealed class FakeStreetFinder : IStreetFinder
+{
+    public Task<NearestStreet?> FindNearestStreetAsync(double latitude, double longitude, CancellationToken cancellationToken) =>
+        Task.FromResult(latitude > 51.48 ? null : new NearestStreet("Balham High Road", "Balham"));
 }
 
 /// <summary>A copy of the app with a tiny submission limit, for the rate limiting test.</summary>

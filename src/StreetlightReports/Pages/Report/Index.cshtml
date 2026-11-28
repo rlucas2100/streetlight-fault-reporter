@@ -8,6 +8,11 @@
     var lampPostError = ModelState.ErrorFor("Input.LampPostNumber");
     var faultError = ModelState.ErrorFor("Input.FaultType");
     var descriptionError = ModelState.ErrorFor("Input.Description");
+    var pinError = ModelState.ErrorFor("Input.Latitude") ?? ModelState.ErrorFor("Input.Longitude");
+}
+
+@section Head {
+    <partial name="_MapAssets" />
 }
 
 @section BackLink {
@@ -65,6 +70,56 @@
                            aria-invalid="@(lampPostError is null ? null : "true")" />
                 </div>
             </fieldset>
+
+            @*
+                The map is an optional extra. It is hidden until maps.js has started, so without
+                JavaScript nobody sees a broken map, and the written location above is always enough.
+            *@
+            <div class="form-group map-picker @(pinError is null ? null : "form-group--error")"
+                 data-map-picker data-street-input="Input_StreetName" hidden>
+                <fieldset class="fieldset" aria-describedby="@FormHelpers.DescribedBy("map-hint", pinError is null ? null : "map-error")">
+                    <legend class="fieldset__legend heading-m">Show us on the map (optional)</legend>
+                    <div class="hint" id="map-hint">
+                        Tap the map where the light is, drag the pin, or use your location.
+                        What you wrote above still counts. The pin just helps the crew find the light faster.
+                    </div>
+                    @if (pinError is not null)
+                    {
+                        <p class="error-message" id="map-error"><span class="visually-hidden">Error:</span> @pinError</p>
+                    }
+                    <div class="map-picker__frame">
+                        <div class="map-picker__map" id="report-map" data-map-canvas role="region"
+                             aria-label="Map for marking where the light is" aria-describedby="map-keys"></div>
+                        <span class="map-picker__crosshair" aria-hidden="true"></span>
+                    </div>
+                    <p class="hint small" id="map-keys">
+                        Keyboard: move the map with the arrow keys and zoom with + and -. Press Enter, or use the
+                        button below, to put the pin in the middle of the map. Your pin has a yellow dot; pins with a
+                        symbol are faults we already know about.
+                    </p>
+                    <div class="map-picker__actions">
+                        <button type="button" class="button button--secondary" data-map-locate>Use my location</button>
+                        <button type="button" class="button button--secondary" data-map-centre>Put the pin in the middle of the map</button>
+                        <button type="button" class="link-button" data-map-clear hidden>Remove the pin</button>
+                    </div>
+                    <p class="map-status" role="status" data-map-status></p>
+
+                    <div class="map-suggestion" data-map-suggestion hidden>
+                        <p class="map-suggestion__text">Nearest street to the pin: <strong data-map-suggestion-name></strong></p>
+                        <button type="button" class="button button--secondary" data-map-use-street>Use this street name</button>
+                        <p class="map-suggestion__credit">Street names © OpenStreetMap contributors</p>
+                    </div>
+
+                    <div class="map-nearby" data-map-nearby hidden>
+                        <h3 class="heading-s">Already reported near here</h3>
+                        <ul class="list list--bullet" data-map-nearby-list></ul>
+                        <p class="map-nearby__advice">If it is the same light, you do not need to report it again.</p>
+                    </div>
+
+                    <input type="hidden" name="Input.Latitude" value="@FormHelpers.Coordinate(Model.Input.Latitude)" data-map-latitude />
+                    <input type="hidden" name="Input.Longitude" value="@FormHelpers.Coordinate(Model.Input.Longitude)" data-map-longitude />
+                </fieldset>
+            </div>
 
             <div class="form-group @(faultError is null ? null : "form-group--error")">
                 <fieldset class="fieldset" aria-describedby="@FormHelpers.DescribedBy("fault-hint", faultError is null ? null : "fault-error")">

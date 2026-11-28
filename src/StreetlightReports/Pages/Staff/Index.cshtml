@@ -12,9 +12,12 @@
     };
 }
 
-<div class="page-heading">
-    <h1 class="heading-l">Report queue</h1>
-    <p class="lead">Open a report to move it on: received, then in progress, then resolved.</p>
+<div class="page-heading page-heading--split">
+    <div>
+        <h1 class="heading-l">Report queue</h1>
+        <p class="lead">Open a report to move it on: received, then in progress, then resolved.</p>
+    </div>
+    <a class="button button--secondary" asp-page="/Staff/Map" asp-route-status="@Model.Status">View on a map</a>
 </div>
 
 <form method="get" class="search" role="search" asp-page="/Staff/Index">
@@ -29,26 +32,11 @@
     </div>
 </form>
 
-<nav class="filter-tabs" aria-label="Filter reports by status">
-    <ul class="filter-tabs__list">
-        <li>
-            <a class="filter-tabs__tab" asp-page="/Staff/Index" asp-route-q="@Model.Search"
-               aria-current="@(Model.Status is null ? "page" : null)">
-                All <span class="filter-tabs__count">@Model.TotalCount</span>
-            </a>
-        </li>
-        @foreach (var tabStatus in Enum.GetValues<ReportStatus>())
-        {
-            <li>
-                <a class="filter-tabs__tab" asp-page="/Staff/Index" asp-route-status="@tabStatus" asp-route-q="@Model.Search"
-                   aria-current="@(Model.Status == tabStatus ? "page" : null)">
-                    <span class="status-dot status-dot--@tabStatus.CssName()" aria-hidden="true"></span>
-                    @tabStatus.DisplayName() <span class="filter-tabs__count">@Model.Counts.GetValueOrDefault(tabStatus)</span>
-                </a>
-            </li>
-        }
-    </ul>
-</nav>
+@{
+    // Build the partial's model in C# first: a string literal inside model="..." would end the attribute.
+    var tabs = new StatusFilterTabs("/Staff/Index", Model.Status, Model.Counts, Model.Search);
+}
+<partial name="_StatusFilterTabs" model="tabs" />
 
 @if (Model.Reports.Count == 0)
 {

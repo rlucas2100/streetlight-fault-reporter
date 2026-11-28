@@ -33,6 +33,7 @@ public sealed class FaultReportService(AppDbContext db, TimeProvider clock, ILog
             lampPostNumber: Tidy(input.LampPostNumber)?.ToUpperInvariant(),
             faultType: input.FaultType!.Value,
             description: Tidy(input.Description),
+            pin: input.Pin?.Rounded(),
             nowUtc: clock.GetUtcNow().UtcDateTime);
 
         db.FaultReports.Add(report);

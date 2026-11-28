@@ -1,0 +1,12 @@
+@using System.Globalization
+@model MiniMap
+@*
+    A small map showing one pin. It stays hidden until maps.js has drawn it, so people without
+    JavaScript just see the "Open in OpenStreetMap" link next to it.
+*@
+<div class="mini-map" data-mini-map
+     data-latitude="@Model.Pin.Latitude.ToString(CultureInfo.InvariantCulture)"
+     data-longitude="@Model.Pin.Longitude.ToString(CultureInfo.InvariantCulture)"
+     data-pin="@Model.PinStyle" hidden>
+    <div class="mini-map__map" data-map-canvas role="region" aria-label="@Model.Label"></div>
+</div>

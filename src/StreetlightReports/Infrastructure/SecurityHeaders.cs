@@ -14,7 +14,8 @@ public static class SecurityHeaders
             "default-src 'self'",
             "script-src 'self'",
             "style-src 'self'",
-            "img-src 'self'",
+            // Map tiles are images from OpenStreetMap's tile server; nothing else is allowed in.
+            $"img-src 'self' {MapSettings.TileServer}",
             "font-src 'self'",
             // `dotnet watch` refreshes the browser over a WebSocket, so allow that in development only.
             app.Environment.IsDevelopment() ? "connect-src 'self' ws: wss:" : "connect-src 'self'",
@@ -30,7 +31,9 @@ public static class SecurityHeaders
             headers.XContentTypeOptions = "nosniff";                    // don't guess file types
             headers.XFrameOptions = "DENY";                             // no clickjacking via iframes
             headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-            headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
+            // Only this site may ask for the visitor's location (for "Use my location"); the
+            // browser still asks the visitor first. Camera, microphone and so on stay switched off.
+            headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(self), payment=(), usb=()";
             headers["Cross-Origin-Opener-Policy"] = "same-origin";
             await next(context);
         });

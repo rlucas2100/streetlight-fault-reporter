@@ -19,6 +19,8 @@ public class IndexModel(FaultReportService reports) : PageModel
         new("Input.StreetName", "Input_StreetName"),
         new("Input.Landmark", "Input_Landmark"),
         new("Input.LampPostNumber", "Input_LampPostNumber"),
+        new("Input.Latitude", "report-map"),
+        new("Input.Longitude", "report-map"),
         new("Input.FaultType", "fault-type-LightOut"),
         new("Input.Description", "Input_Description"),
     ];

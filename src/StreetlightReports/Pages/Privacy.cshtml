@@ -8,11 +8,21 @@
     <p class="lead">This is a demo service. Please do not enter real personal information.</p>
 
     <h2 class="heading-m">What we collect</h2>
-    <p>When you report a fault, we store the street, the nearest landmark, the lamp post number if you give one, the type of fault, anything you write in the description, and the date and time.</p>
+    <p>When you report a fault, we store the street, the nearest landmark, the lamp post number if you give one, where you put the pin on the map if you use it, the type of fault, anything you write in the description, and the date and time.</p>
     <p>We do not ask for your name, email address or phone number, because we do not need them to fix a light.</p>
 
     <h2 class="heading-m">What we publish</h2>
-    <p>The street, landmark, lamp post number, type of fault and its progress are published through the <a asp-page="/Developers">open data API</a>. Your description is never published, because it might contain personal details.</p>
+    <p>The street, landmark, lamp post number, map pin, type of fault and its progress are published through the <a asp-page="/Developers">open data API</a>. Your description is never published, because it might contain personal details.</p>
+
+    <h2 class="heading-m">Map pins and your location</h2>
+    <p>Using the map is optional. If you put a pin on it, we save the pin's position with your report so the crew can find the light.</p>
+    <p>If you choose "Use my location", your browser asks for your permission first. Your location is only used to place the pin. Nothing is saved unless you send the report, and then only the pin's position.</p>
+
+    <h2 class="heading-m">Other services this site uses</h2>
+    <ul class="list list--bullet">
+        <li>The maps use tiles from OpenStreetMap's servers. Your browser downloads them directly, so OpenStreetMap can see your IP address, as with any website you visit. Read the <a href="https://osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap Foundation's privacy policy</a>.</li>
+        <li>To suggest a street name for your pin, our server sends the pin's position, and nothing about you, to OpenStreetMap's Nominatim service.</li>
+    </ul>
 
     <h2 class="heading-m">IP addresses</h2>
     <p>To stop the service being flooded with automated reports, we count how many reports come from each IP address in a few minutes. The count is held in the server's memory for that time only and is never saved.</p>

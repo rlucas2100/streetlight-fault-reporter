@@ -26,6 +26,14 @@ public static class ReportQueries
             EF.Functions.Like(r.Landmark, pattern, @"\"));
     }
 
+    /// <summary>How many reports have each status, in one query: SELECT Status, COUNT(*) ... GROUP BY Status.</summary>
+    public static async Task<IReadOnlyDictionary<ReportStatus, int>> CountByStatusAsync(
+        this IQueryable<FaultReport> reports, CancellationToken cancellationToken) =>
+        await reports
+            .GroupBy(r => r.Status)
+            .Select(group => new { Status = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(row => row.Status, row => row.Count, cancellationToken);
+
     /// <summary>Stops % and _ typed into the search box from acting as wildcards.</summary>
     private static string EscapeLikeWildcards(string term) =>
         term.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");

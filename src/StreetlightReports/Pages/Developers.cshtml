@@ -20,10 +20,39 @@
     "streetName": "Northcote Road",
     "landmark": "Outside the bakery, near the post box",
     "lampPostNumber": null,
+    "location": { "latitude": 51.454172, "longitude": -0.16403 },
     "reportedAt": "2026-11-24T19:42:10Z",
     "lastUpdatedAt": "2026-11-25T09:15:03Z"
   }
 ]</code></pre>
+
+    <p><code>location</code> is <code>null</code> when the resident did not put a pin on the map.</p>
+
+    <h2 class="heading-m">Map layer (GeoJSON)</h2>
+    <p><code class="endpoint"><span class="endpoint__method">GET</span> /api/reports.geojson?status=received</code></p>
+    <p>
+        Reports that have a map pin, as a <a href="https://geojson.org/">GeoJSON</a> FeatureCollection
+        (<code>application/geo+json</code>), which can be loaded straight into Leaflet, QGIS or most open data portals.
+        The same <code>status</code> filter applies. Note that GeoJSON writes coordinates as <code>[longitude, latitude]</code>.
+    </p>
+    <pre class="code"><code>{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-0.16403, 51.454172] },
+      "properties": {
+        "reference": "SL-7K4M2Q",
+        "status": "inProgress",
+        "statusName": "In progress",
+        "faultType": "flickering",
+        "faultTypeName": "Flickering",
+        "streetName": "Northcote Road",
+        "landmark": "Outside the bakery, near the post box"
+      }
+    }
+  ]
+}</code></pre>
 
     <h2 class="heading-m">Get one report</h2>
     <p><code class="endpoint"><span class="endpoint__method">GET</span> /api/reports/{reference}</code></p>
@@ -44,6 +73,7 @@
                 <tr><td><code>lampPostNumber</code></td><td>No</td><td>Up to 20 letters, numbers, spaces, hyphens or slashes</td></tr>
                 <tr><td><code>faultType</code></td><td>Yes</td><td><code>lightOut</code>, <code>flickering</code> or <code>onDuringDaylight</code></td></tr>
                 <tr><td><code>description</code></td><td>No</td><td>Up to 500 characters</td></tr>
+                <tr><td><code>latitude</code>, <code>longitude</code></td><td>No</td><td>Both or neither, and inside Wandsworth or Richmond</td></tr>
             </tbody>
         </table>
     </div>

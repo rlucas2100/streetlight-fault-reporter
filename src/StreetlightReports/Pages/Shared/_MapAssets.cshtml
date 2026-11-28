@@ -1,0 +1,16 @@
+@*
+    Everything a page needs to show a map. Pages that have no map never load any of it.
+    Leaflet is served from this site (wwwroot/lib/leaflet), not a CDN, so the Content Security
+    Policy can stay at script-src 'self'.
+
+    The <template> is the "map kit": the shared settings as data attributes, and the pixel art
+    pin that maps.js copies for each marker. Templates are never displayed.
+*@
+<link rel="stylesheet" href="~/lib/leaflet/leaflet.css" asp-append-version="true" />
+<script src="~/lib/leaflet/leaflet.js" asp-append-version="true" defer></script>
+<script type="module" src="~/js/maps.js" asp-append-version="true"></script>
+<template id="map-kit"
+          data-tiles="@MapSettings.TileUrl"
+          data-attribution="@MapSettings.Attribution"
+          data-service-area="@MapSettings.ServiceAreaJson"
+          data-start-view="@MapSettings.StartViewJson"><pixel-sprite name="pin" scale="2" /></template>

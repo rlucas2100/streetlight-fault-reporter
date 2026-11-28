@@ -14,6 +14,19 @@ public sealed class RateLimitSettings
     public WindowLimit Submissions { get; set; } = new(10, 10);
 
     public WindowLimit SignIn { get; set; } = new(10, 5);
+
+    public StreetLookupLimit StreetLookup { get; set; } = new();
+}
+
+/// <summary>
+/// Nominatim allows one request per second from the whole application, so the street lookup
+/// shares one allowance between everyone. Extra requests wait briefly in a queue.
+/// </summary>
+public sealed class StreetLookupLimit
+{
+    public int PermitsPerSecond { get; set; } = 1;
+
+    public int QueueLimit { get; set; } = 5;
 }
 
 public sealed record WindowLimit(int PermitLimit, double WindowMinutes)
@@ -33,6 +46,7 @@ public static class RateLimiting
 {
     public const string Submissions = "submissions";
     public const string SignIn = "sign-in";
+    public const string StreetLookup = "street-lookup";
 
     public static IServiceCollection AddStreetlightRateLimiting(this IServiceCollection services)
     {
@@ -57,6 +71,20 @@ public static class RateLimiting
 
             options.AddPolicy(Submissions, context => LimitPostsPerIp(context, Submissions, settings => settings.Submissions));
             options.AddPolicy(SignIn, context => LimitPostsPerIp(context, SignIn, settings => settings.SignIn));
+
+            // One shared partition for every visitor, so the app as a whole never calls Nominatim
+            // more than once a second.
+            options.AddPolicy(StreetLookup, context =>
+            {
+                var limit = context.RequestServices.GetRequiredService<IOptions<RateLimitSettings>>().Value.StreetLookup;
+                return RateLimitPartition.GetFixedWindowLimiter("all-visitors", _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = limit.PermitsPerSecond,
+                    Window = TimeSpan.FromSeconds(1),
+                    QueueLimit = limit.QueueLimit,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                });
+            });
         });
 
         return services;

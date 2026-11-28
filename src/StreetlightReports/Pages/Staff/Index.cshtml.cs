@@ -21,8 +21,6 @@ public class IndexModel(AppDbContext db) : PageModel
 
     public IReadOnlyDictionary<ReportStatus, int> Counts { get; private set; } = new Dictionary<ReportStatus, int>();
 
-    public int TotalCount => Counts.Values.Sum();
-
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
         // Ignore made-up values such as ?status=99.
@@ -32,10 +30,7 @@ public class IndexModel(AppDbContext db) : PageModel
         }
 
         // SELECT Status, COUNT(*) FROM FaultReports GROUP BY Status
-        Counts = await db.FaultReports
-            .GroupBy(r => r.Status)
-            .Select(group => new { Status = group.Key, Count = group.Count() })
-            .ToDictionaryAsync(row => row.Status, row => row.Count, cancellationToken);
+        Counts = await db.FaultReports.CountByStatusAsync(cancellationToken);
 
         // Build the query step by step; nothing runs until ToListAsync (like Eloquent's ->get()).
         var query = db.FaultReports.AsNoTracking().Matching(Search);

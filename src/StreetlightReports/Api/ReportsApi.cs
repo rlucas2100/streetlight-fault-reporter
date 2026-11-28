@@ -15,6 +15,7 @@ namespace StreetlightReports.Api;
 public static class ReportsApi
 {
     private const int MaxResults = 100;
+    private const int MaxMapResults = 500;
 
     public static IEndpointRouteBuilder MapReportsApi(this IEndpointRouteBuilder app)
     {
@@ -38,6 +39,20 @@ public static class ReportsApi
             .ProducesValidationProblem()
             .RequireRateLimiting(RateLimiting.Submissions);
 
+        // Outside the group: /api/reports.geojson, the usual way open data portals offer a map layer.
+        app.MapGet("/api/reports.geojson", ReportsAsGeoJsonAsync)
+            .WithTags("Reports")
+            .WithName("ReportsGeoJson")
+            .WithSummary("Reports that have a map pin, as GeoJSON")
+            .WithDescription("Up to 500 reports, newest first. Accepts the same ?status= filter as the list.")
+            .Produces<GeoJsonFeatureCollection>(contentType: "application/geo+json");
+
+        // Used by the report form to suggest a street name for the pin. Not part of the public API.
+        app.MapGet("/api/streets/nearest", NearestStreetAsync)
+            .WithTags("Streets")
+            .RequireRateLimiting(RateLimiting.StreetLookup)
+            .ExcludeFromDescription();
+
         return app;
     }
 
@@ -47,19 +62,15 @@ public static class ReportsApi
         AppDbContext db,
         CancellationToken cancellationToken)
     {
-        var query = db.FaultReports.AsNoTracking();
-
-        if (!string.IsNullOrWhiteSpace(status))
+        if (!TryReadStatus(status, out var wanted, out var problem))
         {
-            if (!Enum.TryParse<ReportStatus>(status, ignoreCase: true, out var wanted) || !Enum.IsDefined(wanted))
-            {
-                return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-                {
-                    ["status"] = ["Status must be received, inProgress or resolved."],
-                });
-            }
+            return problem;
+        }
 
-            query = query.Where(r => r.Status == wanted);
+        var query = db.FaultReports.AsNoTracking();
+        if (wanted is { } statusFilter)
+        {
+            query = query.Where(r => r.Status == statusFilter);
         }
 
         // Select only the columns we need: EF Core turns this into a narrow SELECT.
@@ -68,7 +79,7 @@ public static class ReportsApi
             .Take(MaxResults)
             .Select(r => new ReportSummary(
                 r.Reference, r.Status, r.FaultType, r.StreetName, r.Landmark, r.LampPostNumber,
-                r.CreatedAtUtc, r.LastUpdatedAtUtc))
+                MapLocation.From(r.Latitude, r.Longitude), r.CreatedAtUtc, r.LastUpdatedAtUtc))
             .ToArrayAsync(cancellationToken);
 
         return TypedResults.Ok(results);
@@ -107,5 +118,86 @@ public static class ReportsApi
     {
         var report = await service.SubmitAsync(input, cancellationToken);
         return TypedResults.Created($"/api/reports/{report.Reference}", ReportDetails.From(report));
+    }
+
+    // GET /api/reports.geojson?status=received
+    private static async Task<Results<JsonHttpResult<GeoJsonFeatureCollection>, ValidationProblem>> ReportsAsGeoJsonAsync(
+        string? status,
+        AppDbContext db,
+        CancellationToken cancellationToken)
+    {
+        if (!TryReadStatus(status, out var wanted, out var problem))
+        {
+            return problem;
+        }
+
+        var query = db.FaultReports.AsNoTracking().Where(r => r.Latitude != null && r.Longitude != null);
+        if (wanted is { } statusFilter)
+        {
+            query = query.Where(r => r.Status == statusFilter);
+        }
+
+        var rows = await query
+            .OrderByDescending(r => r.CreatedAtUtc)
+            .Take(MaxMapResults)
+            .Select(r => new
+            {
+                r.Reference, r.Status, r.FaultType, r.StreetName, r.Landmark, r.LampPostNumber,
+                r.CreatedAtUtc, r.LastUpdatedAtUtc, Latitude = r.Latitude!.Value, Longitude = r.Longitude!.Value,
+            })
+            .ToListAsync(cancellationToken);
+
+        var features = rows
+            .Select(r => new GeoJsonFeature(
+                new GeoJsonPoint(r.Latitude, r.Longitude),
+                new ReportFeatureProperties(
+                    r.Reference, r.Status, r.Status.DisplayName(), r.FaultType, r.FaultType.DisplayName(),
+                    r.StreetName, r.Landmark, r.LampPostNumber, r.CreatedAtUtc, r.LastUpdatedAtUtc)))
+            .ToList();
+
+        return TypedResults.Json(new GeoJsonFeatureCollection(features), contentType: "application/geo+json");
+    }
+
+    // GET /api/streets/nearest?latitude=51.4440&longitude=-0.1522
+    private static async Task<Results<Ok<NearestStreet>, NotFound, ValidationProblem>> NearestStreetAsync(
+        double latitude,
+        double longitude,
+        IStreetFinder streets,
+        CancellationToken cancellationToken)
+    {
+        // Only look up places we cover. This also stops the endpoint being used as a free,
+        // general-purpose geocoder at our expense.
+        if (!ServiceArea.Contains(latitude, longitude))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["location"] = ["The location must be in Wandsworth or Richmond."],
+            });
+        }
+
+        var street = await streets.FindNearestStreetAsync(latitude, longitude, cancellationToken);
+        return street is null ? TypedResults.NotFound() : TypedResults.Ok(street);
+    }
+
+    private static bool TryReadStatus(string? value, out ReportStatus? status, out ValidationProblem problem)
+    {
+        status = null;
+        problem = null!;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return true;
+        }
+
+        if (Enum.TryParse<ReportStatus>(value, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed))
+        {
+            status = parsed;
+            return true;
+        }
+
+        problem = TypedResults.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["status"] = ["Status must be received, inProgress or resolved."],
+        });
+        return false;
     }
 }

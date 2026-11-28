@@ -23,6 +23,17 @@ public class FaultReport
 
     public string? Description { get; set; }
 
+    /// <summary>Where the resident put the pin, if they used the map (iteration 2).</summary>
+    public double? Latitude { get; private set; }
+
+    public double? Longitude { get; private set; }
+
+    /// <summary>
+    /// The two columns as one value, or null when there is no pin. It has no setter, so EF Core
+    /// does not try to store it.
+    /// </summary>
+    public MapPin? Pin => Latitude is { } lat && Longitude is { } lng ? new MapPin(lat, lng) : null;
+
     /// <summary>
     /// The current status. The setter is private, so the only way to change it is
     /// <see cref="MoveTo"/>, which also records the change in <see cref="StatusChanges"/>.
@@ -44,8 +55,14 @@ public class FaultReport
         string? lampPostNumber,
         FaultType faultType,
         string? description,
+        MapPin? pin,
         DateTime nowUtc)
     {
+        if (pin is { } p && !ServiceArea.Contains(p.Latitude, p.Longitude))
+        {
+            throw new ArgumentOutOfRangeException(nameof(pin), "The pin is outside Wandsworth and Richmond.");
+        }
+
         var report = new FaultReport
         {
             Reference = reference,
@@ -54,6 +71,8 @@ public class FaultReport
             LampPostNumber = lampPostNumber,
             FaultType = faultType,
             Description = description,
+            Latitude = pin?.Latitude,
+            Longitude = pin?.Longitude,
             CreatedAtUtc = nowUtc,
             LastUpdatedAtUtc = nowUtc,
         };
