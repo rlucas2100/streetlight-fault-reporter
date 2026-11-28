@@ -1,0 +1,126 @@
+@page "/report"
+@model StreetlightReports.Pages.Report.IndexModel
+@{
+    ViewData["Title"] = "Tell us about the streetlight";
+
+    var streetError = ModelState.ErrorFor("Input.StreetName");
+    var landmarkError = ModelState.ErrorFor("Input.Landmark");
+    var lampPostError = ModelState.ErrorFor("Input.LampPostNumber");
+    var faultError = ModelState.ErrorFor("Input.FaultType");
+    var descriptionError = ModelState.ErrorFor("Input.Description");
+}
+
+@section BackLink {
+    <a href="~/" class="back-link">Back</a>
+}
+
+<div class="grid">
+    <div class="grid__main">
+        <partial name="_ErrorSummary" model="IndexModel.ErrorFields" />
+
+        <h1 class="heading-l">Tell us about the streetlight</h1>
+
+        @*
+            novalidate turns off the browser's own error bubbles, which are inconsistent and hard
+            for many people to read. The server checks everything and shows GOV.UK-style errors.
+            The form tag helper adds a hidden anti-forgery token automatically (Laravel: @csrf).
+        *@
+        <form method="post" novalidate>
+            <fieldset class="fieldset">
+                <legend class="fieldset__legend heading-m">Where is it?</legend>
+
+                <div class="form-group @(streetError is null ? null : "form-group--error")">
+                    <label class="label" asp-for="Input.StreetName">Street name</label>
+                    <div class="hint" id="street-hint">For example, Balham High Road</div>
+                    @if (streetError is not null)
+                    {
+                        <p class="error-message" id="street-error"><span class="visually-hidden">Error:</span> @streetError</p>
+                    }
+                    <input class="input" asp-for="Input.StreetName" type="text" autocomplete="off" spellcheck="false"
+                           aria-describedby="@FormHelpers.DescribedBy("street-hint", streetError is null ? null : "street-error")"
+                           aria-invalid="@(streetError is null ? null : "true")" />
+                </div>
+
+                <div class="form-group @(landmarkError is null ? null : "form-group--error")">
+                    <label class="label" asp-for="Input.Landmark">Nearest landmark</label>
+                    <div class="hint" id="landmark-hint">This helps our crew find the right light in the dark. For example, outside the library, opposite the bus stop.</div>
+                    @if (landmarkError is not null)
+                    {
+                        <p class="error-message" id="landmark-error"><span class="visually-hidden">Error:</span> @landmarkError</p>
+                    }
+                    <input class="input" asp-for="Input.Landmark" type="text" autocomplete="off"
+                           aria-describedby="@FormHelpers.DescribedBy("landmark-hint", landmarkError is null ? null : "landmark-error")"
+                           aria-invalid="@(landmarkError is null ? null : "true")" />
+                </div>
+
+                <div class="form-group @(lampPostError is null ? null : "form-group--error")">
+                    <label class="label" asp-for="Input.LampPostNumber">Lamp post number (optional)</label>
+                    <div class="hint" id="lamp-post-hint">It is on a small plate on the post, at about head height. Leave this blank if you cannot see it.</div>
+                    @if (lampPostError is not null)
+                    {
+                        <p class="error-message" id="lamp-post-error"><span class="visually-hidden">Error:</span> @lampPostError</p>
+                    }
+                    <input class="input input--width-10" asp-for="Input.LampPostNumber" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters"
+                           aria-describedby="@FormHelpers.DescribedBy("lamp-post-hint", lampPostError is null ? null : "lamp-post-error")"
+                           aria-invalid="@(lampPostError is null ? null : "true")" />
+                </div>
+            </fieldset>
+
+            <div class="form-group @(faultError is null ? null : "form-group--error")">
+                <fieldset class="fieldset" aria-describedby="@FormHelpers.DescribedBy("fault-hint", faultError is null ? null : "fault-error")">
+                    <legend class="fieldset__legend heading-m">What is wrong with it?</legend>
+                    <div class="hint" id="fault-hint">Choose the one that fits best.</div>
+                    @if (faultError is not null)
+                    {
+                        <p class="error-message" id="fault-error"><span class="visually-hidden">Error:</span> @faultError</p>
+                    }
+                    <div class="choice-cards">
+                        @foreach (var faultType in Enum.GetValues<FaultType>())
+                        {
+                            var id = $"fault-type-{faultType}";
+                            <div class="choice-card">
+                                <input class="choice-card__input" type="radio" id="@id" name="Input.FaultType" value="@faultType"
+                                       checked="@(Model.Input.FaultType == faultType)" aria-describedby="@(id)-hint" />
+                                <label class="choice-card__label" for="@id">
+                                    <span class="choice-card__art">
+                                        <pixel-sprite name="@faultType.SpriteName()" scale="3" />
+                                    </span>
+                                    <span class="choice-card__title">@faultType.DisplayName()</span>
+                                </label>
+                                <p class="choice-card__hint" id="@(id)-hint">@faultType.Hint()</p>
+                            </div>
+                        }
+                    </div>
+                </fieldset>
+            </div>
+
+            <div class="form-group @(descriptionError is null ? null : "form-group--error")" data-character-count data-maxlength="500">
+                <label class="label label--m" asp-for="Input.Description">Anything else we should know? (optional)</label>
+                <div class="hint" id="description-hint">For example, how long it has been like this, or if it is near a crossing.</div>
+                @if (descriptionError is not null)
+                {
+                    <p class="error-message" id="description-error"><span class="visually-hidden">Error:</span> @descriptionError</p>
+                }
+                <textarea class="textarea" asp-for="Input.Description" rows="4"
+                          aria-describedby="@FormHelpers.DescribedBy("description-hint", "description-info", descriptionError is null ? null : "description-error")"
+                          aria-invalid="@(descriptionError is null ? null : "true")"></textarea>
+                <div class="hint character-count__info" id="description-info">You can enter up to 500 characters</div>
+            </div>
+
+            <p class="small">
+                We publish the street, landmark and type of fault as open data, but never your description.
+                Please do not include your name or other personal details.
+            </p>
+
+            <button type="submit" class="button" data-prevent-double-click>Send report</button>
+        </form>
+    </div>
+
+    <aside class="grid__side">
+        <div class="card card--tip">
+            <pixel-sprite name="lamp-out" scale="2" class="card__art" />
+            <h2 class="heading-s">Can't read the lamp post number?</h2>
+            <p>That's fine. Most people can't at night. Tell us what the light is near and our crew will find it.</p>
+        </div>
+    </aside>
+</div>

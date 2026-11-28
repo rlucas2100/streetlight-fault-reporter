@@ -1,0 +1,40 @@
+# Try the API from Visual Studio, Rider, or VS Code with the REST Client extension.
+# Start the app first: dotnet run --project src/StreetlightReports
+@host = https://localhost:7115
+
+### List reports, newest first (descriptions are never included)
+GET {{host}}/api/reports
+Accept: application/json
+
+### Only reports that are in progress
+GET {{host}}/api/reports?status=inProgress
+Accept: application/json
+
+### One report and its public history (use a reference from the list above)
+GET {{host}}/api/reports/SL-7K4M2Q
+Accept: application/json
+
+### Report a fault: 201 Created, with a Location header
+POST {{host}}/api/reports
+Content-Type: application/json
+
+{
+  "streetName": "Garratt Lane",
+  "landmark": "Opposite the bus garage",
+  "lampPostNumber": "GL 44",
+  "faultType": "lightOut",
+  "description": "Out for two nights."
+}
+
+### An invalid report: 400 Bad Request, listing each problem
+POST {{host}}/api/reports
+Content-Type: application/json
+
+{
+  "streetName": "",
+  "landmark": "Somewhere",
+  "faultType": "lightOut"
+}
+
+### The machine-readable OpenAPI description
+GET {{host}}/openapi/v1.json

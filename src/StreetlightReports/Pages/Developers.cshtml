@@ -1,0 +1,58 @@
+@page "/developers"
+@{
+    ViewData["Title"] = "Open data API";
+    var baseUrl = $"{Request.Scheme}://{Request.Host}";
+}
+
+<div class="prose">
+    <h1 class="heading-l">Open data API</h1>
+    <p class="lead">Other systems, apps and researchers can read streetlight fault data, or send reports, using this JSON API.</p>
+    <p>No API key is needed for this demo. A machine-readable description is published at <a href="~/openapi/v1.json"><code>/openapi/v1.json</code></a> (OpenAPI 3.1).</p>
+
+    <h2 class="heading-m">List reports</h2>
+    <p><code class="endpoint"><span class="endpoint__method">GET</span> /api/reports?status=inProgress</code></p>
+    <p>Returns up to 100 reports, newest first. The <code>status</code> filter is optional and can be <code>received</code>, <code>inProgress</code> or <code>resolved</code>. Descriptions are never included, because residents may type personal details into them.</p>
+    <pre class="code"><code>[
+  {
+    "reference": "SL-7K4M2Q",
+    "status": "inProgress",
+    "faultType": "flickering",
+    "streetName": "Northcote Road",
+    "landmark": "Outside the bakery, near the post box",
+    "lampPostNumber": null,
+    "reportedAt": "2026-11-24T19:42:10Z",
+    "lastUpdatedAt": "2026-11-25T09:15:03Z"
+  }
+]</code></pre>
+
+    <h2 class="heading-m">Get one report</h2>
+    <p><code class="endpoint"><span class="endpoint__method">GET</span> /api/reports/{reference}</code></p>
+    <p>Returns the report and its status history. Staff names and internal notes are not included. An unknown reference returns <code>404</code> with a problem details body.</p>
+
+    <h2 class="heading-m">Report a fault</h2>
+    <p><code class="endpoint"><span class="endpoint__method endpoint__method--post">POST</span> /api/reports</code></p>
+    <p>Send a JSON body. The same rules apply as on the web form.</p>
+    <div class="table-wrap" role="region" aria-labelledby="fields-caption" tabindex="0">
+        <table class="table">
+            <caption class="table__caption" id="fields-caption">Request fields</caption>
+            <thead>
+                <tr><th scope="col">Field</th><th scope="col">Required</th><th scope="col">Rules</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><code>streetName</code></td><td>Yes</td><td>Up to 100 characters</td></tr>
+                <tr><td><code>landmark</code></td><td>Yes</td><td>Up to 150 characters</td></tr>
+                <tr><td><code>lampPostNumber</code></td><td>No</td><td>Up to 20 letters, numbers, spaces, hyphens or slashes</td></tr>
+                <tr><td><code>faultType</code></td><td>Yes</td><td><code>lightOut</code>, <code>flickering</code> or <code>onDuringDaylight</code></td></tr>
+                <tr><td><code>description</code></td><td>No</td><td>Up to 500 characters</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <pre class="code"><code>curl -X POST @baseUrl/api/reports \
+  -H "Content-Type: application/json" \
+  -d '{"streetName":"Garratt Lane","landmark":"Opposite the bus garage","faultType":"lightOut"}'</code></pre>
+    <ul class="list list--bullet">
+        <li><code>201 Created</code>, with a <code>Location</code> header pointing at the new report</li>
+        <li><code>400 Bad Request</code>, with a list of problems, if the report is not valid</li>
+        <li><code>429 Too Many Requests</code>, if too many reports come from one place in a short time</li>
+    </ul>
+</div>

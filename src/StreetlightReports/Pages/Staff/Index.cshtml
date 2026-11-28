@@ -1,0 +1,93 @@
+@page "/staff"
+@model StreetlightReports.Pages.Staff.IndexModel
+@{
+    ViewData["Title"] = "Report queue";
+    var filterName = Model.Status is { } status ? status.DisplayName().ToLowerInvariant() : null;
+    var caption = (filterName, string.IsNullOrWhiteSpace(Model.Search)) switch
+    {
+        (null, true) => "All reports, newest first",
+        (null, false) => $"Reports matching “{Model.Search}”, newest first",
+        (_, true) => $"Reports that are {filterName}, newest first",
+        (_, false) => $"Reports that are {filterName} and match “{Model.Search}”, newest first",
+    };
+}
+
+<div class="page-heading">
+    <h1 class="heading-l">Report queue</h1>
+    <p class="lead">Open a report to move it on: received, then in progress, then resolved.</p>
+</div>
+
+<form method="get" class="search" role="search" asp-page="/Staff/Index">
+    @if (Model.Status is not null)
+    {
+        <input type="hidden" name="status" value="@Model.Status" />
+    }
+    <label class="label" for="q">Search by reference, street or landmark</label>
+    <div class="search__row">
+        <input class="input" id="q" name="q" type="search" value="@Model.Search" spellcheck="false" autocomplete="off" />
+        <button type="submit" class="button button--secondary">Search</button>
+    </div>
+</form>
+
+<nav class="filter-tabs" aria-label="Filter reports by status">
+    <ul class="filter-tabs__list">
+        <li>
+            <a class="filter-tabs__tab" asp-page="/Staff/Index" asp-route-q="@Model.Search"
+               aria-current="@(Model.Status is null ? "page" : null)">
+                All <span class="filter-tabs__count">@Model.TotalCount</span>
+            </a>
+        </li>
+        @foreach (var tabStatus in Enum.GetValues<ReportStatus>())
+        {
+            <li>
+                <a class="filter-tabs__tab" asp-page="/Staff/Index" asp-route-status="@tabStatus" asp-route-q="@Model.Search"
+                   aria-current="@(Model.Status == tabStatus ? "page" : null)">
+                    <span class="status-dot status-dot--@tabStatus.CssName()" aria-hidden="true"></span>
+                    @tabStatus.DisplayName() <span class="filter-tabs__count">@Model.Counts.GetValueOrDefault(tabStatus)</span>
+                </a>
+            </li>
+        }
+    </ul>
+</nav>
+
+@if (Model.Reports.Count == 0)
+{
+    <div class="empty">
+        <pixel-sprite name="lamp-day" scale="2" />
+        <p>No reports match. <a asp-page="/Staff/Index">Show all reports</a></p>
+    </div>
+}
+else
+{
+    <div class="table-wrap" role="region" aria-labelledby="queue-caption" tabindex="0">
+        <table class="table table--queue">
+            <caption class="table__caption" id="queue-caption">@caption</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Reference</th>
+                    <th scope="col">Location</th>
+                    <th scope="col">Fault</th>
+                    <th scope="col">Reported</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Reports)
+                {
+                    <tr>
+                        <td><a class="table__reference" asp-page="/Staff/Report" asp-route-reference="@row.Reference">@row.Reference</a></td>
+                        <td class="table__location">
+                            <span class="table__primary">@row.StreetName</span>
+                            <span class="table__secondary">@row.Landmark</span>
+                        </td>
+                        <td>
+                            <span class="fault"><pixel-sprite name="@row.FaultType.SpriteName()" scale="1" /> @row.FaultType.DisplayName()</span>
+                        </td>
+                        <td class="table__nowrap"><time datetime="@UkTime.Iso(row.CreatedAtUtc)">@UkTime.Short(row.CreatedAtUtc)</time></td>
+                        <td><partial name="_StatusTag" model="row.Status" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

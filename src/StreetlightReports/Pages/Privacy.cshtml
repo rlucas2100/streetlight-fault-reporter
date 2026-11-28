@@ -1,0 +1,51 @@
+@page "/privacy"
+@{
+    ViewData["Title"] = "Privacy and cookies";
+}
+
+<div class="prose">
+    <h1 class="heading-l">Privacy and cookies</h1>
+    <p class="lead">This is a demo service. Please do not enter real personal information.</p>
+
+    <h2 class="heading-m">What we collect</h2>
+    <p>When you report a fault, we store the street, the nearest landmark, the lamp post number if you give one, the type of fault, anything you write in the description, and the date and time.</p>
+    <p>We do not ask for your name, email address or phone number, because we do not need them to fix a light.</p>
+
+    <h2 class="heading-m">What we publish</h2>
+    <p>The street, landmark, lamp post number, type of fault and its progress are published through the <a asp-page="/Developers">open data API</a>. Your description is never published, because it might contain personal details.</p>
+
+    <h2 class="heading-m">IP addresses</h2>
+    <p>To stop the service being flooded with automated reports, we count how many reports come from each IP address in a few minutes. The count is held in the server's memory for that time only and is never saved.</p>
+
+    <h2 class="heading-m">Cookies</h2>
+    <p>We only use cookies that the service needs to work, so we do not need to ask for your permission. There are no analytics or advertising cookies.</p>
+    <div class="table-wrap" role="region" aria-labelledby="cookies-caption" tabindex="0">
+        <table class="table">
+            <caption class="table__caption" id="cookies-caption">Cookies this service uses</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">What it is for</th>
+                    <th scope="col">When it is deleted</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>__Host-Antiforgery</code></td>
+                    <td>Stops other websites from sending forms in your name</td>
+                    <td>When you close your browser</td>
+                </tr>
+                <tr>
+                    <td><code>__Host-TempData</code></td>
+                    <td>Remembers your reference number for the confirmation page</td>
+                    <td>When you close your browser</td>
+                </tr>
+                <tr>
+                    <td><code>__Host-Staff</code></td>
+                    <td>Keeps staff signed in. Residents never get this cookie.</td>
+                    <td>When the browser closes, or after 1 hour without activity</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

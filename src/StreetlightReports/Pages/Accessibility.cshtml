@@ -1,0 +1,45 @@
+@page "/accessibility"
+@{
+    ViewData["Title"] = "Accessibility statement";
+}
+
+<div class="prose">
+    <h1 class="heading-l">Accessibility statement</h1>
+    <p class="lead">This statement applies to the Streetlight Reports demo service.</p>
+
+    <p>
+        This service is a portfolio project. It is built to meet the Web Content Accessibility Guidelines
+        (WCAG) version 2.2 at level AA. That is the standard that UK public sector websites must meet under the
+        Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018.
+    </p>
+
+    <h2 class="heading-m">Using this service</h2>
+    <p>We want as many people as possible to be able to use this service. It is designed so that you can:</p>
+    <ul class="list list--bullet">
+        <li>change colours, contrast levels and fonts using your browser or device settings</li>
+        <li>zoom in up to 400% without the text spilling off the screen</li>
+        <li>use the whole service with just a keyboard</li>
+        <li>use the service with speech recognition software or a screen reader</li>
+    </ul>
+
+    <h2 class="heading-m">What we have done</h2>
+    <ul class="list list--bullet">
+        <li>Every form field has a visible label. Hints and error messages are linked to their fields, so screen readers read them out.</li>
+        <li>If something is wrong with your answers, a summary at the top of the page lists each problem and links to it, and your answers are kept.</li>
+        <li>Nothing relies on colour alone. Report statuses are written out in words and also shown by the position of the lit lamp, like a traffic light.</li>
+        <li>You do not need the lamp post number. You can describe where the light is instead.</li>
+        <li>The flickering-light animation is short and slow, and it is switched off if your device is set to reduce motion.</li>
+        <li>Text is set in Atkinson Hyperlegible, a typeface designed by the Braille Institute for readers with low vision.</li>
+        <li>Staff sign-in works with password managers, allows pasting and has a show password button. There are no puzzles or CAPTCHAs.</li>
+        <li>Buttons, links and choices are large enough to tap easily, with a clearly visible focus style.</li>
+    </ul>
+
+    <h2 class="heading-m">How accessible this service is</h2>
+    <p>We are not aware of any parts of this service that fail WCAG 2.2 AA. If you find a problem, please report it on the project's GitHub page.</p>
+
+    <h2 class="heading-m">How this service was tested</h2>
+    <p>
+        This statement was prepared on 28 November 2026. The service is checked against WCAG 2.2 AA as it is built.
+        It has not yet been audited independently or tested with disabled users. A real council service would do both before launch.
+    </p>
+</div>

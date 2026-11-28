@@ -1,0 +1,82 @@
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<IdentityUser> SignInManager
+@{
+    var pageTitle = ViewData["Title"] as string ?? "Report a streetlight fault";
+
+    // GOV.UK pattern: put "Error: " at the start of the title when a form has errors,
+    // because the title is the first thing a screen reader announces on page load.
+    var titlePrefix = ViewContext.ModelState.IsValid ? "" : "Error: ";
+    var isStaff = SignInManager.IsSignedIn(User);
+}
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@titlePrefix@pageTitle – Streetlight Reports</title>
+    <meta name="description" content="Report a streetlight that is out, flickering or on during the day. A portfolio demo built with ASP.NET Core." />
+    <meta name="theme-color" content="#0b1d3a" />
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="~/fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script type="module" src="~/js/site.js" asp-append-version="true"></script>
+</head>
+<body>
+    <a href="#main" class="skip-link">Skip to main content</a>
+
+    <header class="site-header">
+        <div class="container site-header__inner">
+            <a class="site-header__brand" href="~/">
+                <pixel-sprite name="logo" scale="2" class="site-header__logo" />
+                <span class="site-header__name">Streetlight Reports</span>
+            </a>
+            @if (isStaff)
+            {
+                <nav class="site-header__nav" aria-label="Staff">
+                    <a asp-page="/Staff/Index" class="site-header__link">Report queue</a>
+                    <form method="post" asp-page="/Staff/SignOut" class="site-header__form">
+                        <button type="submit" class="site-header__link site-header__button">Sign out</button>
+                    </form>
+                </nav>
+            }
+        </div>
+    </header>
+
+    <div class="demo-banner">
+        <p class="container demo-banner__inner">
+            <strong class="tag tag--demo">Demo</strong>
+            <span>This is a portfolio project. Reports are fictional and are not sent to any council.</span>
+        </p>
+    </div>
+
+    <main id="main" class="main" tabindex="-1">
+        @await RenderSectionAsync("Hero", required: false)
+        <div class="container main__body">
+            @await RenderSectionAsync("BackLink", required: false)
+            <partial name="_Flash" />
+            @RenderBody()
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            @* WCAG 3.2.6 Consistent Help: the help panel is in the same place on every page. *@
+            <section class="site-footer__help" aria-labelledby="help-heading">
+                <h2 class="site-footer__heading" id="help-heading">Get help</h2>
+                <p>If a lamp post has been knocked down or you can see exposed wires, keep away from it. Call 999 if anyone is in immediate danger.</p>
+                <p>Street lighting team: <strong>020 7946 0018</strong> (a fictional number for this demo), Monday to Friday, 9am to 5pm.</p>
+            </section>
+            <ul class="site-footer__links">
+                <li><a asp-page="/Accessibility">Accessibility statement</a></li>
+                <li><a asp-page="/Privacy">Privacy and cookies</a></li>
+                <li><a asp-page="/Developers">Open data API</a></li>
+                @if (!isStaff)
+                {
+                    <li><a asp-page="/Staff/Index">Staff sign in</a></li>
+                }
+            </ul>
+            <p class="site-footer__credit">Made by Ryan Lucas with ASP.NET Core. Not affiliated with any council.</p>
+        </div>
+    </footer>
+</body>
+</html>

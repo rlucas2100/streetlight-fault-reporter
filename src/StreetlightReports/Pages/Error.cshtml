@@ -1,0 +1,24 @@
+@page "/error/{code:int?}"
+@model StreetlightReports.Pages.ErrorModel
+@{
+    var (title, advice) = Model.Code switch
+    {
+        404 => ("Page not found",
+            "If you typed the web address, check it is correct. If you pasted it, check you copied the whole address."),
+        403 => ("You do not have access to this page",
+            "This page is only for the street lighting team."),
+        429 => ("You have sent too many requests",
+            "To protect the service, we limit how many reports can be sent in a short time. Wait a few minutes, then try again."),
+        400 => ("Sorry, there is a problem with that request",
+            "Go back to the previous page and try again."),
+        _ => ("Sorry, there is a problem with the service",
+            "Try again later. Your answers may not have been saved."),
+    };
+    ViewData["Title"] = title;
+}
+
+<div class="narrow">
+    <h1 class="heading-l">@title</h1>
+    <p>@advice</p>
+    <p><a href="~/">Go to the start page</a></p>
+</div>

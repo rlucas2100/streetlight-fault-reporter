@@ -1,0 +1,22 @@
+@*
+    One-off messages carried across a redirect in TempData (Laravel: session()->flash()).
+    Reading a TempData value marks it for deletion, so each message shows exactly once.
+*@
+@{
+    var success = TempData["Success"] as string;
+    var notice = TempData["Notice"] as string;
+}
+@if (success is not null)
+{
+    <div class="banner banner--success" role="alert" tabindex="-1" data-autofocus>
+        <h2 class="banner__title">Done</h2>
+        <p class="banner__body">@success</p>
+    </div>
+}
+@if (notice is not null)
+{
+    <div class="banner banner--notice" role="alert" tabindex="-1" data-autofocus>
+        <h2 class="banner__title">Important</h2>
+        <p class="banner__body">@notice</p>
+    </div>
+}

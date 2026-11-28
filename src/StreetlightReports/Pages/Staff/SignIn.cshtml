@@ -1,0 +1,46 @@
+@page "/staff/sign-in"
+@model StreetlightReports.Pages.Staff.SignInModel
+@{
+    ViewData["Title"] = "Sign in to the staff area";
+    var formError = ModelState.ErrorFor(string.Empty);
+    var emailError = ModelState.ErrorFor("Input.Email");
+    var passwordError = ModelState.ErrorFor("Input.Password");
+}
+
+<div class="narrow">
+    <partial name="_ErrorSummary" model="SignInModel.ErrorFields" />
+
+    <h1 class="heading-l">Sign in to the staff area</h1>
+    <p>This area is for the street lighting team. You do not need an account to report a fault.</p>
+
+    <form method="post" novalidate>
+        <input type="hidden" asp-for="ReturnUrl" />
+
+        <div class="form-group @(emailError is null && formError is null ? null : "form-group--error")">
+            <label class="label" asp-for="Input.Email">Email address</label>
+            @if (emailError is not null)
+            {
+                <p class="error-message" id="email-error"><span class="visually-hidden">Error:</span> @emailError</p>
+            }
+            @* WCAG 3.3.8 Accessible Authentication: autocomplete lets password managers fill these in. *@
+            <input class="input" asp-for="Input.Email" type="email" autocomplete="username" spellcheck="false"
+                   aria-describedby="@(emailError is null ? null : "email-error")"
+                   aria-invalid="@(emailError is null && formError is null ? null : "true")" />
+        </div>
+
+        <div class="form-group @(passwordError is null && formError is null ? null : "form-group--error")">
+            <label class="label" asp-for="Input.Password">Password</label>
+            @if (passwordError is not null)
+            {
+                <p class="error-message" id="password-error"><span class="visually-hidden">Error:</span> @passwordError</p>
+            }
+            <div class="password-input" data-password-toggle>
+                <input class="input" asp-for="Input.Password" type="password" autocomplete="current-password" spellcheck="false"
+                       aria-describedby="@(passwordError is null ? null : "password-error")"
+                       aria-invalid="@(passwordError is null && formError is null ? null : "true")" />
+            </div>
+        </div>
+
+        <button type="submit" class="button">Sign in</button>
+    </form>
+</div>

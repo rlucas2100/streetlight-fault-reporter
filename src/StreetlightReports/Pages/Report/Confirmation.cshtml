@@ -1,0 +1,59 @@
+@page "/report/confirmation"
+@model StreetlightReports.Pages.Report.ConfirmationModel
+@{
+    ViewData["Title"] = Model.Report is null ? "We could not find your report" : "Report sent";
+}
+
+@if (Model.Report is not { } report)
+{
+    <h1 class="heading-l">We could not find your report</h1>
+    <p>This page only works straight after you send a report, in the same browser.</p>
+    <p><a asp-page="/Report/Index">Report a streetlight fault</a></p>
+}
+else
+{
+    <div class="panel">
+        <pixel-sprite name="logo" scale="4" class="panel__art" />
+        <h1 class="panel__title">Report sent</h1>
+        <div class="panel__body">
+            Your reference number<br />
+            <strong class="panel__reference">@report.Reference</strong>
+        </div>
+    </div>
+
+    <div class="grid">
+        <div class="grid__main">
+            <h2 class="heading-m">What you told us</h2>
+            <dl class="summary-list">
+                <div class="summary-list__row">
+                    <dt class="summary-list__key">Street</dt>
+                    <dd class="summary-list__value">@report.StreetName</dd>
+                </div>
+                <div class="summary-list__row">
+                    <dt class="summary-list__key">Nearest landmark</dt>
+                    <dd class="summary-list__value">@report.Landmark</dd>
+                </div>
+                <div class="summary-list__row">
+                    <dt class="summary-list__key">Lamp post number</dt>
+                    <dd class="summary-list__value">@(report.LampPostNumber ?? "Not given")</dd>
+                </div>
+                <div class="summary-list__row">
+                    <dt class="summary-list__key">What is wrong</dt>
+                    <dd class="summary-list__value">
+                        <span class="fault"><pixel-sprite name="@report.FaultType.SpriteName()" scale="1" /> @report.FaultType.DisplayName()</span>
+                    </dd>
+                </div>
+            </dl>
+
+            <h2 class="heading-m">What happens next</h2>
+            <p>The street lighting team checks new reports every working day. Faults are usually fixed within 5 working days, or sooner if the light is near a crossing or a school.</p>
+            <p>Keep your reference number. You will need it if you contact us about this light.</p>
+
+            <div class="inset">
+                This is a portfolio demo using fictional reports. Nothing has been sent to a council and nobody will visit the light.
+            </div>
+
+            <p><a asp-page="/Report/Index">Report another streetlight</a></p>
+        </div>
+    </div>
+}

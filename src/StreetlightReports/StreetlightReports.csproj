@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>7ec3cfe5-a5fa-4236-8b55-e20868153a8a</UserSecretsId>
+    <Authors>Ryan Lucas</Authors>
+    <Description>Report a streetlight fault: a council-style service built with ASP.NET Core Razor Pages.</Description>
   </PropertyGroup>
 
   <ItemGroup>

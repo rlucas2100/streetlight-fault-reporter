@@ -1,0 +1,10 @@
+@model ReportStatus
+@*
+    A status shown as a small traffic light. Received lights the top (red) lamp, In progress
+    the middle (amber) and Resolved the bottom (green). As on a real traffic light, the
+    position carries the meaning as well as the colour, and the text label is always shown.
+*@
+<strong class="status-tag status-tag--@Model.CssName()">
+    <pixel-sprite name="signal" scale="2" class="status-tag__signal" />
+    <span>@Model.DisplayName()</span>
+</strong>

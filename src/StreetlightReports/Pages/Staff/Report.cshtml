@@ -1,0 +1,116 @@
+@page "/staff/reports/{reference}"
+@model StreetlightReports.Pages.Staff.ReportModel
+@{
+    var report = Model.Report;
+    ViewData["Title"] = $"Report {report.Reference}";
+    var noteError = ModelState.ErrorFor("Update.Note");
+    var next = report.Status.Next();
+    var expectedStatus = Model.Update.ExpectedStatus ?? report.Status;
+}
+
+@section BackLink {
+    <a asp-page="/Staff/Index" class="back-link">Back to the report queue</a>
+}
+
+<partial name="_ErrorSummary" model="ReportModel.ErrorFields" />
+
+<div class="report-heading">
+    <p class="caption">@report.Reference</p>
+    <h1 class="heading-l">@report.StreetName</h1>
+    <p class="lead">@report.Landmark</p>
+    <partial name="_StatusTag" model="report.Status" />
+</div>
+
+<div class="grid">
+    <div class="grid__main">
+        <h2 class="heading-m">Details</h2>
+        <dl class="summary-list">
+            <div class="summary-list__row">
+                <dt class="summary-list__key">What is wrong</dt>
+                <dd class="summary-list__value">
+                    <span class="fault"><pixel-sprite name="@report.FaultType.SpriteName()" scale="1" /> @report.FaultType.DisplayName()</span>
+                </dd>
+            </div>
+            <div class="summary-list__row">
+                <dt class="summary-list__key">Lamp post number</dt>
+                <dd class="summary-list__value">@(report.LampPostNumber ?? "Not given")</dd>
+            </div>
+            <div class="summary-list__row">
+                <dt class="summary-list__key">Description</dt>
+                <dd class="summary-list__value summary-list__value--prose">@(report.Description ?? "None given")</dd>
+            </div>
+            <div class="summary-list__row">
+                <dt class="summary-list__key">Reported</dt>
+                <dd class="summary-list__value"><time datetime="@UkTime.Iso(report.CreatedAtUtc)">@UkTime.Long(report.CreatedAtUtc)</time></dd>
+            </div>
+        </dl>
+
+        <h2 class="heading-m">History</h2>
+        <ol class="timeline">
+            @foreach (var change in Model.History)
+            {
+                <li class="timeline__item timeline__item--@change.ToStatus.CssName()">
+                    <h3 class="timeline__title">@change.ToStatus.DisplayName()</h3>
+                    <p class="timeline__meta">
+                        <time datetime="@UkTime.Iso(change.ChangedAtUtc)">@UkTime.Long(change.ChangedAtUtc)</time>
+                        <span class="timeline__by">by @change.ChangedBy</span>
+                    </p>
+                    @if (change.Note is not null)
+                    {
+                        <p class="timeline__note">@change.Note</p>
+                    }
+                </li>
+            }
+        </ol>
+    </div>
+
+    <div class="grid__side">
+        <div class="card card--action">
+            @if (next is { } nextStatus)
+            {
+                <h2 class="heading-m">Update status</h2>
+                <p>Currently <strong>@report.Status.DisplayName().ToLowerInvariant()</strong>. The next step is <strong>@nextStatus.DisplayName().ToLowerInvariant()</strong>.</p>
+                <form method="post" novalidate>
+                    <input type="hidden" name="Update.ExpectedStatus" value="@expectedStatus" />
+                    <div class="form-group @(noteError is null ? null : "form-group--error")" data-character-count data-maxlength="500">
+                        <label class="label" asp-for="Update.Note">Note for the history (optional)</label>
+                        <div class="hint" id="note-hint">For example, crew booked for Thursday night.</div>
+                        @if (noteError is not null)
+                        {
+                            <p class="error-message" id="note-error"><span class="visually-hidden">Error:</span> @noteError</p>
+                        }
+                        <textarea class="textarea" asp-for="Update.Note" rows="3"
+                                  aria-describedby="@FormHelpers.DescribedBy("note-hint", "note-info", noteError is null ? null : "note-error")"
+                                  aria-invalid="@(noteError is null ? null : "true")"></textarea>
+                        <div class="hint character-count__info" id="note-info">You can enter up to 500 characters</div>
+                    </div>
+                    <button type="submit" class="button" data-prevent-double-click>Mark as @nextStatus.DisplayName().ToLowerInvariant()</button>
+                </form>
+            }
+            else
+            {
+                <h2 class="heading-m">Resolved</h2>
+                <p>This report was resolved on <time datetime="@UkTime.Iso(report.LastUpdatedAtUtc)">@UkTime.Long(report.LastUpdatedAtUtc)</time>. There is nothing more to do.</p>
+            }
+        </div>
+
+        <div class="card card--quiet progress">
+            <h2 class="heading-s">Progress</h2>
+            <ol class="progress__steps">
+                @foreach (var step in Enum.GetValues<ReportStatus>())
+                {
+                    var state = step < report.Status ? "done" : step == report.Status ? "current" : "todo";
+                    <li class="progress__step progress__step--@step.CssName() progress__step--@state"
+                        aria-current="@(state == "current" ? "step" : null)">
+                        <span class="progress__lamp" aria-hidden="true"></span>
+                        @step.DisplayName()
+                        @if (state == "done")
+                        {
+                            <span class="visually-hidden">(done)</span>
+                        }
+                    </li>
+                }
+            </ol>
+        </div>
+    </div>
+</div>

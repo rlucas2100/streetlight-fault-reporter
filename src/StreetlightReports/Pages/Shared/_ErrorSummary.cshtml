@@ -1,0 +1,46 @@
+@model IReadOnlyList<ErrorSummaryField>
+@*
+    GOV.UK error summary. Lists every problem at the top of the page, in the same order as
+    the fields, with links that jump to each field. site.js moves focus here on page load.
+*@
+@{
+    var items = new List<(string? Href, string Message)>();
+
+    // Form-level errors (key "") that the page has not linked to a particular field.
+    if (!Model.Any(field => field.Key.Length == 0)
+        && ViewData.ModelState.TryGetValue(string.Empty, out var formLevel))
+    {
+        items.AddRange(formLevel.Errors.Select(error => ((string?)null, error.ErrorMessage)));
+    }
+
+    foreach (var field in Model)
+    {
+        if (ViewData.ModelState.ErrorFor(field.Key) is { } message)
+        {
+            items.Add(("#" + field.TargetId, message));
+        }
+    }
+}
+@if (items.Count > 0)
+{
+    <div class="error-summary" tabindex="-1" data-autofocus>
+        <div role="alert">
+            <h2 class="error-summary__title">There is a problem</h2>
+            <ul class="error-summary__list">
+                @foreach (var (href, message) in items)
+                {
+                    <li>
+                        @if (href is null)
+                        {
+                            @message
+                        }
+                        else
+                        {
+                            <a href="@href">@message</a>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+}

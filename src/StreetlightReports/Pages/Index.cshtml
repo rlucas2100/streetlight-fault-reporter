@@ -1,0 +1,54 @@
+@page
+@{
+    ViewData["Title"] = "Report a streetlight fault";
+}
+
+@section Hero {
+    <div class="hero">
+        <div class="container hero__text">
+            <h1 class="hero__title">Report a streetlight fault</h1>
+            <p class="hero__lead">Tell us about a streetlight that is out, flickering or on during the day. It takes about 2 minutes.</p>
+            <a class="button button--start" asp-page="/Report/Index" draggable="false">
+                Start now
+                <svg class="button__arrow" xmlns="http://www.w3.org/2000/svg" width="17" height="19" viewBox="0 0 33 40" aria-hidden="true" focusable="false">
+                    <path fill="currentColor" d="M0 0h13l20 20-20 20H0l20-20z" />
+                </svg>
+            </a>
+        </div>
+        <div class="container hero__art">
+            <pixel-sprite name="hero" scale="10" class="hero__scene" />
+        </div>
+    </div>
+}
+
+<div class="grid">
+    <div class="grid__main">
+        <h2 class="heading-m">What you'll need to tell us</h2>
+        <ul class="list list--bullet">
+            <li>which street the light is on</li>
+            <li>something near it, like a shop, bus stop or house number</li>
+            <li>what is wrong with it</li>
+        </ul>
+        <p>
+            If you can read the number on the lamp post, you can add it, but you do not need it.
+            The numbers are small and often impossible to read in the dark, so a landmark works just as well.
+        </p>
+
+        <div class="warning" role="note">
+            <span class="warning__icon" aria-hidden="true">!</span>
+            <p class="warning__text">
+                <span class="visually-hidden">Warning: </span>
+                If a lamp post has been knocked down or you can see exposed wires, do not use this form.
+                Keep away from it and call 999 if anyone is in immediate danger.
+            </p>
+        </div>
+    </div>
+
+    <aside class="grid__side">
+        <div class="card card--quiet">
+            <h2 class="heading-s">About this demo</h2>
+            <p>This service is a portfolio project built with ASP.NET Core, EF Core and SQLite. The reports are fictional and nobody will come to fix the light.</p>
+            <p><a asp-page="/Developers">See the open data API</a></p>
+        </div>
+    </aside>
+</div>
